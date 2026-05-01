@@ -63,7 +63,7 @@ router.post('/', authMiddleware, (req, res) => {
   const balance = leaveBalances.find(
     (b) => b.userId === targetEmployeeId && b.leaveTypeId === leaveTypeId
   );
-  if (balance !== undefined) {
+  if (balance) {
     const remaining = balance.balance - balance.used;
     if (workingDays > remaining) {
       return res.status(400).json({
@@ -100,7 +100,14 @@ router.post('/', authMiddleware, (req, res) => {
 // GET /api/leave-requests — list requests based on role
 router.get('/', authMiddleware, (req, res) => {
   const { role, id: currentUserId } = req.user;
-  const { year, status, leaveTypeId, employeeId, department, startDate, endDate } = req.query;
+  const { year, status, leaveTypeId, employeeId, department } = req.query;
+
+  // Validate and sanitize date range filters
+  const startDateRaw = req.query.startDate;
+  const endDateRaw = req.query.endDate;
+  const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+  const startDate = startDateRaw && ISO_DATE_RE.test(startDateRaw) ? startDateRaw : null;
+  const endDate = endDateRaw && ISO_DATE_RE.test(endDateRaw) ? endDateRaw : null;
 
   let filtered = [...leaveRequests];
 

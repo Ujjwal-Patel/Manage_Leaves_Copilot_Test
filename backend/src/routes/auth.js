@@ -1,5 +1,6 @@
 const express = require('express');
 const jwt = require('jsonwebtoken');
+const bcrypt = require('bcryptjs');
 const { users } = require('../store');
 const { authMiddleware, JWT_SECRET } = require('../middleware/auth');
 
@@ -12,7 +13,7 @@ router.post('/login', (req, res) => {
     return res.status(400).json({ message: 'Email and password are required' });
   }
   const user = users.find((u) => u.email === email);
-  if (!user || user.password !== password) {
+  if (!user || !bcrypt.compareSync(password, user.password)) {
     return res.status(401).json({ message: 'Invalid email or password' });
   }
   const token = jwt.sign({ id: user.id, email: user.email, role: user.role }, JWT_SECRET, { expiresIn: '24h' });

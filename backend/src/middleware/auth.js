@@ -1,7 +1,7 @@
 const jwt = require('jsonwebtoken');
 const { users } = require('../store');
 
-const JWT_SECRET = 'hrflow-secret-key-2024';
+const JWT_SECRET = process.env.JWT_SECRET || 'hrflow-secret-key-2024';
 
 function authMiddleware(req, res, next) {
   const authHeader = req.headers['authorization'];

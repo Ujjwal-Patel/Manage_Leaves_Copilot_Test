@@ -1,9 +1,18 @@
+const bcrypt = require('bcryptjs');
+
+const SALT_ROUNDS = 10;
+
+// Pre-hash passwords for seed data
+function hashPassword(plain) {
+  return bcrypt.hashSync(plain, SALT_ROUNDS);
+}
+
 const users = [
-  { id: 'u1', name: 'Alice Employee', email: 'alice@example.com', password: 'password123', role: 'employee', department: 'Engineering', managerId: 'u2' },
-  { id: 'u2', name: 'Bob Manager', email: 'bob@example.com', password: 'password123', role: 'manager', department: 'Engineering', managerId: 'u4' },
-  { id: 'u3', name: 'Carol Employee', email: 'carol@example.com', password: 'password123', role: 'employee', department: 'Marketing', managerId: 'u5' },
-  { id: 'u4', name: 'Dave HR Admin', email: 'dave@example.com', password: 'password123', role: 'hr_admin', department: 'HR', managerId: null },
-  { id: 'u5', name: 'Eve Manager', email: 'eve@example.com', password: 'password123', role: 'manager', department: 'Marketing', managerId: 'u4' },
+  { id: 'u1', name: 'Alice Employee', email: 'alice@example.com', password: hashPassword('password123'), role: 'employee', department: 'Engineering', managerId: 'u2' },
+  { id: 'u2', name: 'Bob Manager', email: 'bob@example.com', password: hashPassword('password123'), role: 'manager', department: 'Engineering', managerId: 'u4' },
+  { id: 'u3', name: 'Carol Employee', email: 'carol@example.com', password: hashPassword('password123'), role: 'employee', department: 'Marketing', managerId: 'u5' },
+  { id: 'u4', name: 'Dave HR Admin', email: 'dave@example.com', password: hashPassword('password123'), role: 'hr_admin', department: 'HR', managerId: null },
+  { id: 'u5', name: 'Eve Manager', email: 'eve@example.com', password: hashPassword('password123'), role: 'manager', department: 'Marketing', managerId: 'u4' },
 ];
 
 const leaveTypes = [
