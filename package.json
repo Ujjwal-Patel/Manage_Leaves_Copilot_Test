@@ -1,0 +1,14 @@
+{
+  "name": "hrflow-leave-management",
+  "version": "1.0.0",
+  "description": "HRFlow Leave Management System",
+  "scripts": {
+    "backend": "cd backend && node server.js",
+    "frontend": "cd frontend && npm run dev",
+    "dev": "concurrently \"npm run backend\" \"npm run frontend\"",
+    "install:all": "cd backend && npm install && cd ../frontend && npm install"
+  },
+  "keywords": ["leave", "management", "hr", "hrflow"],
+  "author": "",
+  "license": "ISC"
+}
