@@ -1,0 +1,198 @@
+@if (notFound()) {
+  <div class="not-found">
+    <mat-icon>error_outline</mat-icon>
+    <p>Leave request not found.</p>
+  </div>
+} @else if (request(); as req) {
+  <div class="detail-page">
+
+    <!-- ── Page Header ─────────────────────────────────────────────────────── -->
+    <div class="page-header">
+      <div class="page-header__left">
+        <button mat-stroked-button (click)="goBack()" class="back-btn">
+          <mat-icon>arrow_back</mat-icon> Back to List
+        </button>
+        <div>
+          <h1 class="page-title">Leave Request Details</h1>
+          <p class="page-subtitle">Submitted by {{ req.employeeFirstName }} {{ req.employeeLastName }}</p>
+        </div>
+      </div>
+      <span class="status-badge status-{{ req.status }}">{{ req.status }}</span>
+    </div>
+
+    <!-- ── Summary Strip ──────────────────────────────────────────────────── -->
+    <div class="summary-strip">
+      <div class="summary-item">
+        <mat-icon class="summary-icon">event</mat-icon>
+        <div>
+          <span class="summary-label">From</span>
+          <span class="summary-value">{{ req.fromDate | date: 'dd MMM yyyy' }}</span>
+        </div>
+      </div>
+      <div class="summary-divider"></div>
+      <div class="summary-item">
+        <mat-icon class="summary-icon">event_available</mat-icon>
+        <div>
+          <span class="summary-label">To</span>
+          <span class="summary-value">{{ req.toDate | date: 'dd MMM yyyy' }}</span>
+        </div>
+      </div>
+      <div class="summary-divider"></div>
+      <div class="summary-item">
+        <mat-icon class="summary-icon">today</mat-icon>
+        <div>
+          <span class="summary-label">Working Days</span>
+          <span class="summary-value">{{ req.workingDays }} day{{ req.workingDays !== 1 ? 's' : '' }}</span>
+        </div>
+      </div>
+      <div class="summary-divider"></div>
+      <div class="summary-item">
+        <mat-icon class="summary-icon">category</mat-icon>
+        <div>
+          <span class="summary-label">Leave Type</span>
+          <span class="summary-value">{{ req.leaveTypeName }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Main Two-Column Area ───────────────────────────────────────────── -->
+    <div class="main-grid">
+
+      <!-- Left: Leave Details Card -->
+      <div class="detail-card">
+        <div class="card-header">
+          <mat-icon class="card-icon">person</mat-icon>
+          <h2 class="card-title">Employee &amp; Leave Details</h2>
+        </div>
+        <mat-divider />
+        <div class="info-grid">
+          <div class="info-item">
+            <span class="info-label">Employee Name</span>
+            <span class="info-value fw-600">{{ req.employeeFirstName }} {{ req.employeeLastName }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Department</span>
+            <span class="info-value">{{ departmentName() }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Leave Type</span>
+            <span class="info-value">{{ req.leaveTypeName }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">From Date</span>
+            <span class="info-value">{{ req.fromDate | date: 'dd MMM yyyy' }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">To Date</span>
+            <span class="info-value">{{ req.toDate | date: 'dd MMM yyyy' }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Working Days</span>
+            <span class="info-value">{{ req.workingDays }} day{{ req.workingDays !== 1 ? 's' : '' }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Applied On</span>
+            <span class="info-value">{{ req.createdAt | date: 'dd MMM yyyy, hh:mm a' }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Last Updated</span>
+            <span class="info-value">{{ req.updatedAt | date: 'dd MMM yyyy, hh:mm a' }}</span>
+          </div>
+          <div class="info-item info-item--full">
+            <span class="info-label">Reason for Leave</span>
+            <span class="info-value reason-text">{{ req.reason || '—' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Status Card -->
+      <div class="detail-card status-card">
+        <div class="card-header">
+          <mat-icon class="card-icon">info_outline</mat-icon>
+          <h2 class="card-title">Current Status</h2>
+        </div>
+        <mat-divider />
+        <div class="status-body">
+          <div class="status-badge-lg status-{{ req.status }}">
+            <mat-icon>{{ req.status === 'approved' ? 'check_circle' : req.status === 'rejected' ? 'cancel' : req.status === 'cancelled' ? 'block' : 'pending' }}</mat-icon>
+            {{ req.status | titlecase }}
+          </div>
+          <div class="status-meta">
+            <div class="info-item">
+              <span class="info-label">Request ID</span>
+              <span class="info-value mono">{{ req.id }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">Total Actions</span>
+              <span class="info-value">{{ approvals().length }} recorded</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Approval History ───────────────────────────────────────────────── -->
+    <div class="detail-card">
+      <div class="card-header">
+        <mat-icon class="card-icon">history</mat-icon>
+        <h2 class="card-title">Approval History</h2>
+        <span class="history-count">{{ approvals().length }} action{{ approvals().length !== 1 ? 's' : '' }}</span>
+      </div>
+
+      <mat-divider />
+
+      @if (approvals().length === 0) {
+        <div class="empty-approvals">
+          <mat-icon>pending_actions</mat-icon>
+          <p>No approval actions recorded yet. This request is still pending.</p>
+        </div>
+      } @else {
+        <div class="timeline">
+          @for (entry of approvals(); track entry.id; let last = $last) {
+            <div class="timeline-item">
+              <!-- Connector line -->
+              <div class="timeline-line">
+                <div class="timeline-dot dot-{{ entry.action }}">
+                  <mat-icon>{{ entry.action === 'approved' ? 'check' : 'close' }}</mat-icon>
+                </div>
+                @if (!last) { <div class="timeline-connector"></div> }
+              </div>
+              <!-- Content -->
+              <div class="timeline-content">
+                <div class="timeline-top">
+                  <div class="timeline-who">
+                    <div class="approver-avatar">{{ entry.approverName.charAt(0).toUpperCase() }}</div>
+                    <div>
+                      <span class="approver-name">{{ entry.approverName }}</span>
+                      <span class="action-chip action-{{ entry.action }}">
+                        <mat-icon class="action-icon">{{ entry.action === 'approved' ? 'check_circle' : 'cancel' }}</mat-icon>
+                        {{ entry.action | titlecase }}
+                      </span>
+                    </div>
+                  </div>
+                  <div class="timeline-date">
+                    <mat-icon class="date-icon">schedule</mat-icon>
+                    <span>{{ entry.actionDate | date: 'dd MMM yyyy' }}</span>
+                    <span class="date-time">{{ entry.actionDate | date: 'hh:mm a' }}</span>
+                  </div>
+                </div>
+                @if (entry.comments) {
+                  <div class="timeline-comment">
+                    <mat-icon class="comment-icon">comment</mat-icon>
+                    <span>{{ entry.comments }}</span>
+                  </div>
+                } @else {
+                  <div class="timeline-comment timeline-comment--empty">
+                    <mat-icon class="comment-icon">chat_bubble_outline</mat-icon>
+                    <span>No comments provided.</span>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+  </div>
+}

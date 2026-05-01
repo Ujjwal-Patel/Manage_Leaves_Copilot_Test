@@ -1,0 +1,309 @@
+<div class="leaves-page">
+  <!-- ── Page Header ────────────────────────────────────────────────────── -->
+  <div class="page-header">
+    <div class="header-text">
+      <h1 class="page-title">Leave Requests</h1>
+      <p class="page-subtitle">Manage your leaves and team approvals</p>
+    </div>
+    <a mat-flat-button color="primary" routerLink="/leave-requests/apply">
+      <mat-icon>add</mat-icon> Apply Leave
+    </a>
+  </div>
+
+  <!-- ── Tabs ──────────────────────────────────────────────────────────── -->
+  <mat-tab-group
+    class="leaves-tabs"
+    [selectedIndex]="activeTab()"
+    (selectedIndexChange)="onTabChange($event)"
+    animationDuration="200ms">
+
+    <!-- ════════════════════════════════════════════════════════
+         TAB 1 — MY LEAVES
+    ════════════════════════════════════════════════════════ -->
+    <mat-tab label="My Leaves">
+      <div class="tab-content">
+
+        <!-- Filters -->
+        <div class="filter-bar" [formGroup]="myFiltersForm">
+          <mat-form-field appearance="outline" class="filter-field">
+            <mat-label>Year</mat-label>
+            <mat-select formControlName="year">
+              @for (y of availableYears; track y) {
+                <mat-option [value]="y">{{ y }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="filter-field">
+            <mat-label>Status</mat-label>
+            <mat-select formControlName="status">
+              <mat-option value="">All Statuses</mat-option>
+              <mat-option value="pending">Pending</mat-option>
+              <mat-option value="approved">Approved</mat-option>
+              <mat-option value="rejected">Rejected</mat-option>
+              <mat-option value="cancelled">Cancelled</mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="filter-field">
+            <mat-label>Leave Type</mat-label>
+            <mat-select formControlName="leaveTypeId">
+              <mat-option value="">All Types</mat-option>
+              @for (lt of leaveTypes; track lt.id) {
+                <mat-option [value]="lt.id">{{ lt.name }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <button mat-stroked-button class="reset-btn" (click)="resetMyFilters()">
+            <mat-icon>filter_alt_off</mat-icon> Reset
+          </button>
+        </div>
+
+        <!-- Table wrapper -->
+        <div class="table-wrapper">
+          <table mat-table [dataSource]="myDs" matSort #mySort="matSort" class="leaves-table">
+
+            <!-- Leave Type -->
+            <ng-container matColumnDef="leaveType">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>Leave Type</th>
+              <td mat-cell *matCellDef="let row">{{ row.leaveTypeName }}</td>
+            </ng-container>
+
+            <!-- From Date -->
+            <ng-container matColumnDef="fromDate">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>From</th>
+              <td mat-cell *matCellDef="let row">{{ row.fromDate }}</td>
+            </ng-container>
+
+            <!-- To Date -->
+            <ng-container matColumnDef="toDate">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>To</th>
+              <td mat-cell *matCellDef="let row">{{ row.toDate }}</td>
+            </ng-container>
+
+            <!-- Working Days -->
+            <ng-container matColumnDef="workingDays">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>Days</th>
+              <td mat-cell *matCellDef="let row" class="numeric-cell">{{ row.workingDays }}</td>
+            </ng-container>
+
+            <!-- Status -->
+            <ng-container matColumnDef="status">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>Status</th>
+              <td mat-cell *matCellDef="let row">
+                <span class="status-chip status-{{ row.status }}">{{ row.status }}</span>
+              </td>
+            </ng-container>
+
+            <!-- Applied On -->
+            <ng-container matColumnDef="appliedOn">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>Applied On</th>
+              <td mat-cell *matCellDef="let row">{{ row.createdAt | date: 'dd MMM yyyy' }}</td>
+            </ng-container>
+
+            <!-- Actions -->
+            <ng-container matColumnDef="actions">
+              <th mat-header-cell *matHeaderCellDef class="actions-header">Actions</th>
+              <td mat-cell *matCellDef="let row" class="actions-cell">
+                <a
+                  mat-icon-button
+                  [routerLink]="['/leave-requests', row.id]"
+                  matTooltip="View details">
+                  <mat-icon>visibility</mat-icon>
+                </a>
+                @if (canCancel(row)) {
+                  <button
+                    mat-icon-button
+                    class="cancel-btn"
+                    matTooltip="Cancel leave"
+                    (click)="cancelLeave(row)">
+                    <mat-icon>cancel</mat-icon>
+                  </button>
+                }
+              </td>
+            </ng-container>
+
+            <tr mat-header-row *matHeaderRowDef="myColumns; sticky: true"></tr>
+            <tr mat-row *matRowDef="let row; columns: myColumns" class="table-row status-row-{{ row.status }}"></tr>
+
+            <!-- Empty state -->
+            <tr class="mat-row no-data-row" *matNoDataRow>
+              <td class="mat-cell" [attr.colspan]="myColumns.length">
+                <div class="empty-state">
+                  <mat-icon>event_busy</mat-icon>
+                  <p>No leave requests found for the selected filters.</p>
+                  <a mat-stroked-button routerLink="/leave-requests/apply">Apply for Leave</a>
+                </div>
+              </td>
+            </tr>
+          </table>
+        </div>
+
+        <mat-paginator
+          #myPaginator
+          [pageSizeOptions]="[5, 10, 25]"
+          [pageSize]="10"
+          showFirstLastButtons>
+        </mat-paginator>
+
+      </div>
+    </mat-tab>
+
+    <!-- ════════════════════════════════════════════════════════
+         TAB 2 — APPROVAL QUEUE  (Manager / HR only)
+    ════════════════════════════════════════════════════════ -->
+    @if (isManagerOrHR()) {
+      <mat-tab label="Approval Queue">
+        <div class="tab-content">
+
+          <!-- Filters -->
+          <div class="filter-bar" [formGroup]="teamFiltersForm">
+            @if (isHR()) {
+              <mat-form-field appearance="outline" class="filter-field filter-field--wide">
+                <mat-label>Employee</mat-label>
+                <mat-select formControlName="employeeId">
+                  <mat-option value="">All Employees</mat-option>
+                  @for (emp of employees; track emp.id) {
+                    <mat-option [value]="emp.id">
+                      {{ emp.firstName }} {{ emp.lastName }}
+                    </mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="filter-field">
+                <mat-label>Department</mat-label>
+                <mat-select formControlName="departmentId">
+                  <mat-option value="">All Departments</mat-option>
+                  @for (dept of departments; track dept.id) {
+                    <mat-option [value]="dept.id">{{ dept.name }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+
+              <button mat-stroked-button class="reset-btn" (click)="resetTeamFilters()">
+                <mat-icon>filter_alt_off</mat-icon> Reset
+              </button>
+            }
+
+            @if (!isHR()) {
+              <p class="team-filter-info">
+                <mat-icon>info</mat-icon>
+                Showing pending requests from your direct reports.
+              </p>
+            }
+          </div>
+
+          <!-- Table wrapper -->
+          <div class="table-wrapper">
+            <table mat-table [dataSource]="teamDs" matSort #teamSort="matSort" class="leaves-table">
+
+              <!-- Employee -->
+              <ng-container matColumnDef="employee">
+                <th mat-header-cell *matHeaderCellDef mat-sort-header>Employee</th>
+                <td mat-cell *matCellDef="let row">{{ row.employeeFirstName }} {{ row.employeeLastName }}</td>
+              </ng-container>
+
+              <!-- Department -->
+              <ng-container matColumnDef="department">
+                <th mat-header-cell *matHeaderCellDef mat-sort-header>Department</th>
+                <td mat-cell *matCellDef="let row">{{ getDeptName(row.employeeDepartmentId) }}</td>
+              </ng-container>
+
+              <!-- Leave Type -->
+              <ng-container matColumnDef="leaveType">
+                <th mat-header-cell *matHeaderCellDef mat-sort-header>Leave Type</th>
+                <td mat-cell *matCellDef="let row">{{ row.leaveTypeName }}</td>
+              </ng-container>
+
+              <!-- From Date -->
+              <ng-container matColumnDef="fromDate">
+                <th mat-header-cell *matHeaderCellDef mat-sort-header>From</th>
+                <td mat-cell *matCellDef="let row">{{ row.fromDate }}</td>
+              </ng-container>
+
+              <!-- To Date -->
+              <ng-container matColumnDef="toDate">
+                <th mat-header-cell *matHeaderCellDef mat-sort-header>To</th>
+                <td mat-cell *matCellDef="let row">{{ row.toDate }}</td>
+              </ng-container>
+
+              <!-- Working Days -->
+              <ng-container matColumnDef="workingDays">
+                <th mat-header-cell *matHeaderCellDef mat-sort-header>Days</th>
+                <td mat-cell *matCellDef="let row" class="numeric-cell">{{ row.workingDays }}</td>
+              </ng-container>
+
+              <!-- Reason -->
+              <ng-container matColumnDef="reason">
+                <th mat-header-cell *matHeaderCellDef>Reason</th>
+                <td mat-cell *matCellDef="let row" class="reason-cell">
+                  <span [matTooltip]="row.reason" class="reason-text">{{ row.reason }}</span>
+                </td>
+              </ng-container>
+
+              <!-- Applied On -->
+              <ng-container matColumnDef="appliedOn">
+                <th mat-header-cell *matHeaderCellDef mat-sort-header>Applied On</th>
+                <td mat-cell *matCellDef="let row">{{ row.createdAt | date: 'dd MMM yyyy' }}</td>
+              </ng-container>
+
+              <!-- Actions -->
+              <ng-container matColumnDef="actions">
+                <th mat-header-cell *matHeaderCellDef class="actions-header">Actions</th>
+                <td mat-cell *matCellDef="let row" class="actions-cell">
+                  @if (isHR()) {
+                    <a
+                      mat-icon-button
+                      [routerLink]="['/leave-requests', row.id]"
+                      matTooltip="View full details">
+                      <mat-icon>visibility</mat-icon>
+                    </a>
+                  }
+                  <button
+                    mat-icon-button
+                    class="approve-btn"
+                    matTooltip="Approve"
+                    (click)="approveLeave(row)">
+                    <mat-icon>check_circle</mat-icon>
+                  </button>
+                  <button
+                    mat-icon-button
+                    class="reject-btn"
+                    matTooltip="Reject"
+                    (click)="rejectLeave(row)">
+                    <mat-icon>cancel</mat-icon>
+                  </button>
+                </td>
+              </ng-container>
+
+              <tr mat-header-row *matHeaderRowDef="teamColumns; sticky: true"></tr>
+              <tr mat-row *matRowDef="let row; columns: teamColumns" class="table-row"></tr>
+
+              <!-- Empty state -->
+              <tr class="mat-row no-data-row" *matNoDataRow>
+                <td class="mat-cell" [attr.colspan]="teamColumns.length">
+                  <div class="empty-state">
+                    <mat-icon>task_alt</mat-icon>
+                    <p>No pending leave requests. All caught up!</p>
+                  </div>
+                </td>
+              </tr>
+            </table>
+          </div>
+
+          <mat-paginator
+            #teamPaginator
+            [pageSizeOptions]="[5, 10, 25]"
+            [pageSize]="10"
+            showFirstLastButtons>
+          </mat-paginator>
+
+        </div>
+      </mat-tab>
+    }
+
+  </mat-tab-group>
+</div>
+
